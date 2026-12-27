@@ -63,23 +63,27 @@ def run(b, role):
     check("coffee unlocks after 3 real messages each", pg.is_visible("#cForm"))
 
     # Bad dates are caught
+    def send_coffee():
+        # Dates more than 3 months out ask "Are you sure?" first (tested in test_far_date.py); say yes here.
+        pg.click("#cForm button[type=submit]")
+        if pg.is_visible("#cFar"): pg.click("#cFarYes")
     def setd(mo, da, yr, hr, mi):
         for i, v in zip(["#cMo", "#cDa", "#cYr", "#cHr", "#cMi"], [mo, da, yr, hr, mi]): pg.fill(i, v)
-    pg.click("#cForm button[type=submit]"); check("empty date refused", "Fill in" in pg.inner_text("#cErr"))
-    setd("02", "30", str(NEXT), "10", "00"); pg.click("#cForm button[type=submit]")
+    send_coffee(); check("empty date refused", "Fill in" in pg.inner_text("#cErr"))
+    setd("02", "30", str(NEXT), "10", "00"); send_coffee()
     check("Feb 30 refused", "doesn't exist" in pg.inner_text("#cErr"))
     for i in ["#cMo", "#cDa", "#cYr", "#cHr", "#cMi"]: pg.fill(i, "")
     pg.click("#cMo"); pg.keyboard.type("1/1/2020")
     check("past date pops up right away", pg.is_visible("#cPast") and "This date has passed already. Did you mean another date?" in pg.inner_text("#cPast"), pg.inner_text("#cPast"))
     check("date boxes turn red", "bad" in pg.get_attribute("#cForm .dt", "class"))
-    pg.keyboard.type("1000"); pg.click("#cForm button[type=submit]"); pg.wait_for_timeout(100)
+    pg.keyboard.type("1000"); send_coffee(); pg.wait_for_timeout(100)
     check("past date can't be sent", pg.is_visible("#cForm") and pg.is_visible("#cPast") and "Coffee chat requested" not in pg.inner_text("#chat"))
     pg.fill("#cYr", str(NEXT)); pg.dispatch_event("#cYr", "input")
     check("pop-up goes away once fixed", not pg.is_visible("#cPast") and "bad" not in pg.get_attribute("#cForm .dt", "class"))
     t = datetime.date.today()
     setd(f"{t.month:02d}", f"{t.day:02d}", str(t.year), "12", "01"); pg.select_option("#cAp", "AM")
     check("earlier today says the time has passed", "This time has passed already" in pg.inner_text("#cPast"), pg.inner_text("#cPast"))
-    setd("13", "01", str(NEXT), "10", "00"); pg.click("#cForm button[type=submit]")
+    setd("13", "01", str(NEXT), "10", "00"); send_coffee()
     check("month 13 refused", "doesn't look right" in pg.inner_text("#cErr"))
 
     # Typing jumps box to box
@@ -89,7 +93,7 @@ def run(b, role):
 
     # Request, then auto-accept
     pg.select_option("#cWhere", "coworking"); pg.select_option("#cAp", "PM")
-    pg.click("#cForm button[type=submit]"); pg.wait_for_timeout(200)
+    send_coffee(); pg.wait_for_timeout(200)
     t = pg.inner_text("#chat")
     check("request shows place and time", "Coffee chat requested" in t and "coworking" in t.lower() and "Mar 14" in t and "2:30" in t, t[-250:])
     check("Matches list says requested while waiting", "Coffee chat requested" in pg.inner_text("#mlist"))
@@ -107,9 +111,9 @@ def run(b, role):
     # Reschedule
     pg.click("[data-rs]"); pg.wait_for_timeout(100)
     check("reschedule form prefilled", pg.input_value("#cMo") == "03" and pg.input_value("#cDa") == "14" and pg.input_value("#cHr") == "02" and pg.input_value("#cAp") == "PM")
-    pg.click("#cForm button[type=submit]"); check("same time refused", "same time" in pg.inner_text("#cErr"))
+    send_coffee(); check("same time refused", "same time" in pg.inner_text("#cErr"))
     pg.click("#rsKeep"); check("keep plan goes back", "said yes" in pg.inner_text("#chat"))
-    pg.click("[data-rs]"); pg.fill("#cDa", "15"); pg.select_option("#cWhere", "video"); pg.click("#cForm button[type=submit]"); pg.wait_for_timeout(200)
+    pg.click("[data-rs]"); pg.fill("#cDa", "15"); pg.select_option("#cWhere", "video"); send_coffee(); pg.wait_for_timeout(200)
     t = pg.inner_text("#chat")
     check("new time sent, waiting again", "Coffee chat requested" in t and "Mar 15" in t and "Video call" in t)
     pg.wait_for_timeout(4300); check("re-accepted", "said yes" in pg.inner_text("#chat"))
@@ -125,12 +129,12 @@ def run(b, role):
     check("cancelled, can ask again", pg.is_visible("#cForm") and "cancelled" in pg.inner_text("#toast").lower())
 
     # Cancel while still waiting stops the auto-accept
-    setd("04", "01", str(NEXT), "09", "00"); pg.click("#cForm button[type=submit]"); pg.wait_for_timeout(150)
+    setd("04", "01", str(NEXT), "09", "00"); send_coffee(); pg.wait_for_timeout(150)
     pg.click("[data-cx]"); pg.click("[data-cx]"); pg.wait_for_timeout(4500)
     check("cancelled request is not accepted later", pg.is_visible("#cForm") and "said yes" not in pg.inner_text("#chat"))
 
     # Unmatch with an open coffee chat
-    setd("04", "02", str(NEXT), "09", "00"); pg.click("#cForm button[type=submit]"); pg.wait_for_timeout(4500)
+    setd("04", "02", str(NEXT), "09", "00"); send_coffee(); pg.wait_for_timeout(4500)
     pg.click("#unmBtn"); pg.click("#unmYes"); pg.wait_for_timeout(200)
     check("unmatch removes the match and its coffee chat", "said yes" not in pg.inner_text("#tab-matches" if pg.query_selector("#tab-matches") else "#matches"))
     check("no errors", not errs, errs)

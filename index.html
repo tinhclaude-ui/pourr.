@@ -639,10 +639,78 @@ const SECTORS=["AI","Biotech","Climate","Consumer","Education","Fintech","Hardwa
 const KINDS=["Angel","Angel syndicate","Micro VC","Seed fund"];
 const STAGES=["Pre-seed","Seed","Series A"];
 const LIMIT=10, NEED=3, MINLEN=20;
-const REPLIES={
- founder:["Thanks for the like. What are you raising for, specifically, over the next 12 months?","That's clear. What's the one number you watch most right now?","Makes sense. I'm in Boston most weeks if a coffee works later."],
- investor:["Thanks for reaching out! What got you interested in us?","Happy to share. Our biggest open question is how fast pilots turn into paid contracts.","That's helpful. We'd be glad to meet in person if you're around."]
+/* Demo replies: sample profiles answer what you actually wrote (roughly), in their own words,
+   with a short "typing" pause, and never repeat a line in the same chat. Nothing is sent anywhere. */
+const RND=a=>a[Math.floor(Math.random()*a.length)];
+const TOPICS=[
+ ["meet",/coffee|meet|grab|in person|catch up|call|zoom|sometime|available|free (this|next)/],
+ ["check",/check size|checks?\b.*\b(you|usually|typical)|how much (do|would) you (usually )?(invest|write|put)|ticket size/],
+ ["raise",/rais|round|check|invest|valuation|terms|money|fund|capital|\$|safe\b|equity/],
+ ["traction",/traction|users|customers|revenue|growth|metric|number|pilot|mrr|arr|signups?|retention|sales/],
+ ["team",/team|founder|cofounder|co-founder|hire|hiring|background|experience|who are you/],
+ ["market",/market|compet|space|industry|tam|why now|landscape|alternative/],
+ ["product",/product|build|app|platform|tech|feature|demo|launch|working on/],
+ ["thanks",/thank|appreciate|grateful/],
+ ["hi",/^(hi|hey|hello|yo|hiya|good (morning|afternoon|evening))\b/]
+];
+function topicOf(t){t=t.toLowerCase();for(const [k,re] of TOPICS)if(re.test(t))return k==="check"&&S.role!=="founder"?"raise":k;return t.includes("?")?"q":"any"}
+// Lines from an investor (you're the founder). {n}=their first name, {sec}=a sector they like, {chk}=check size, {city}
+const SAY_INV={
+ open:["Thanks for connecting! What made you pick {sec}?","Hi! Glad we matched. What are you building, in one sentence?","Hey, thanks for the connect. How far along are you?","Good to meet you here. What's the problem you're most obsessed with?","Thanks for reaching out. I'm usually around {city}. What's the short version of what you do?"],
+ hi:["Hey! What are you working on these days?","Hi there. What's the one thing you'd want me to know about your company?","Hello! How did you get started on this?"],
+ check:["I usually write {chk}, sometimes a bit more if I know the space well.","Typically {chk}. Small checks, but I help a lot with intros.","Somewhere in the {chk} range, depending on the stage."],
+ raise:["Usually I write checks around {chk}. How much are you raising, and what does it get you to?","Got it. Who else is in the round so far, if anyone?","Helpful. I like to know the milestone the money buys. What's yours?","Fair. I don't lead rounds, but I'm happy to be an early check if it fits."],
+ traction:["That's a real signal. How did you get those first customers?","Nice. What's the number you'd want to double in the next six months?","Impressive. Is that growth mostly word of mouth?","Good start. What surprised you most once people started using it?"],
+ team:["Love that. How did you and your cofounder meet?","Makes sense. Who's the first person you'd hire with new money?","Good background for this. What made you leave your last job for it?"],
+ market:["Who do people use today instead of you?","Fair point. Why do you think nobody's nailed this yet?","Got it. Is this a Boston problem or an everywhere problem?"],
+ product:["Cool. What's the part of the product people use most?","Nice. What does a customer's first week with it look like?","Neat. What's the hardest technical piece?"],
+ thanks:["Of course! Happy to help however I can.","Anytime. I like hearing how founders think.","No problem at all, happy to."],
+ meet:["I'd be up for a coffee. Send a time that works and I'll take a look.","Sounds good to me. A public café works best for me.","Happy to meet. Weekday afternoons are usually easiest for me."],
+ q:["Good question. Honestly it depends on the founder, but I care most about how fast you learn.","Short answer: I look for people who talk to customers every week.","I'd say focus. The best founders I've backed said no to a lot.","Depends on the stage, but at {stg} I mostly bet on the team."],
+ any:["That's helpful context, thanks.","Interesting. Tell me more about that.","Got it. What's the biggest risk you see right now?","Makes sense. What would you do with an extra six months of runway?","I like that. What's next on your list?"],
+ after:["Looking forward to our coffee!","See you soon. I'll bring questions.","Great, it's on my calendar."]
 };
+// Lines from a startup (you're the investor). {n}, {line}=what they do, {stg}, {raise}, {city}
+const SAY_SU={
+ open:["Thanks for connecting! What got you interested in us?","Hi! Thanks for the connect. Happy to answer anything about {line}.","Hey, glad we matched. Do you usually invest at {stg}?","Thanks for reaching out! What kinds of companies do you like to back?"],
+ hi:["Hi! Thanks for saying hello. Anything you're curious about?","Hey there! Want the 30-second version of what we do?","Hello! Glad you reached out."],
+ raise:["We're raising {raise} to get to our next big milestone.","We're at {stg}. The round is about getting to repeatable sales.","Most of the money goes to our first two hires.","We have a few angels in already, and we'd love one more who knows the space."],
+ traction:["Our biggest open question is how fast pilots turn into paid contracts.","We've got a handful of paying customers and a longer waitlist.","Retention's been the bright spot. People who try it tend to stay.","Honestly still early, but the numbers are moving the right way."],
+ team:["There are a few of us, and we met building something similar before.","We've worked in this space for years, which is how we found the problem.","Our next hire is an engineer. That's the bottleneck."],
+ market:["Right now people mostly use spreadsheets or nothing at all.","The big players don't focus on small customers, which is our opening.","We think timing's right because the cost of the tech just dropped a lot."],
+ product:["It's live, and we ship updates every week.","The core flow takes about two minutes. Happy to show you sometime.","The hardest part was getting it to work on older phones, honestly."],
+ thanks:["Thank you! Really appreciate you taking the time.","Thanks! That means a lot this early.","Appreciate it, thank you!"],
+ meet:["We'd be glad to meet in person if you're around {city}.","Coffee sounds great. Send over a time and place.","Happy to grab coffee. Mornings are best for us."],
+ q:["Good question! Short answer: our customers told us to.","Honestly we're still figuring that out, but here's our best guess: speed matters more than price.","We get that one a lot. The answer is focus. We do one thing really well.","Great question. I'd love to walk through it over coffee."],
+ any:["That's really helpful, thank you.","Interesting, we hadn't thought about it that way.","Totally fair. What would you want to see from us first?","Good to know. What made you start investing?","Makes sense. Anything else you'd want to know?"],
+ after:["Looking forward to it!","See you then. We'll bring the demo.","Great, thanks again for making time."]
+};
+const ASKS_INV=["What's your biggest worry right now?","Who's your favorite customer so far, and why?","Where are you based?","What would make this a big company?"];
+const ASKS_SU=["What made you start investing?","Do you usually invest in Boston companies?","What do you look for in a founding team?","Have you backed anything in this space before?"];
+function fillIn(t,p){const f=(p.name||"").split(" ")[0];
+  return t.replace(/\{n\}/g,f).replace(/\{sec\}/g,(p.sectors&&p.sectors[0]||"this space").toLowerCase()).replace(/\{chk\}/g,p.min?money(p.min)+"–"+money(p.max):"a small check")
+   .replace(/\{city\}/g,p.city||"town").replace(/\{stg\}/g,p.stage||(p.stages&&p.stages[0])||"the early stage").replace(/\{raise\}/g,p.raise?money(p.raise):"a small round")
+   .replace(/\{line\}/g,(p.line||"what we're building").replace(/\.$/,"").replace(/^./,c=>c.toLowerCase()))}
+function pickNew(m,list){m.used=m.used||[];const fresh=list.filter(x=>!m.used.includes(x));const x=RND(fresh.length?fresh:list);m.used.push(x);return x}
+function demoReply(m,p,t){
+  const bank=S.role==="founder"?SAY_INV:SAY_SU,asks=S.role==="founder"?ASKS_INV:ASKS_SU;
+  const theirs=m.msgs.filter(x=>!x.me).length;
+  let topic=theirs===0&&!/raise|check|traction|team|market|product|meet/.test(topicOf(t))?"open":topicOf(t);
+  if(m.coffee&&m.coffee.status==="accepted"&&topic==="any")topic="after";
+  let list=bank[topic];
+  // "How much are you raising?" deserves the actual number.
+  if(S.role!=="founder"&&topic==="raise"&&/how much|amount|size of|how big/.test(t.toLowerCase()))list=["We're raising {raise} to get to our next big milestone.","{raise}, mostly to hire and to turn our pilots into paying customers.","About {raise}. That should get us roughly 18 months."];
+  const out=[fillIn(pickNew(m,list),p)];
+  // Sometimes add a follow-up question, as a second bubble, like a real person would.
+  if(!out[0].includes("?")&&Math.random()<.45)out.push(fillIn(pickNew(m,asks),p));
+  return out}
+function queueReply(m,p,t){
+  if(m.typing)return; // one reply at a time; they'll answer once they're done typing
+  m.typing=true;const parts=demoReply(m,p,t);
+  const step=()=>{setTimeout(()=>{m.msgs.push({me:false,t:parts.shift()});
+      if(!parts.length)m.typing=false;save();if(S.open===m.id&&!$("matches").classList.contains("hide"))renderMatches();renderMeter();
+      if(parts.length)step()},parts.length===1&&m.msgs.filter(x=>!x.me).length?500+Math.random()*500:600+Math.random()*700)};
+  step();if(S.open===m.id)renderMatches()}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const money=n=>{const t=(v,u)=>"$"+(+v.toFixed(1))+u;return n>=1e6?t(n/1e6,"M"):n>=1e3?t(n/1e3,"K"):"$"+Math.round(n)};
@@ -738,7 +806,7 @@ async function liveMatches(){
 async function liveInvites(){const r=await API.myInvites();if(!r.error)S.codes=(r.data||[]).map(x=>({c:x.code,used:!!x.used_by}))}
 async function liveMsgs(m){const r=await API.messages(m.matchId);if(r.error)return toast(r.error);m.msgs=(r.data||[]).map(x=>({k:x.id,me:x.sender===L.uid,t:x.body}))}
 // The coffee chat form, used for a first request and for picking a new time.
-function cForm(title,btn,extra){return `<form class="coffee" id="cForm"><b>${title}</b><label for="cWhere">Where</label><select id="cWhere"><option value="cafe">A public café</option><option value="coworking">A coworking space lobby</option><option value="video">Video call</option></select><span class="lbl" id="cWhenL">When</span><div class="dt" role="group" aria-labelledby="cWhenL"><input id="cMo" inputmode="numeric" maxlength="2" placeholder="MM" aria-label="Month"><i>/</i><input id="cDa" inputmode="numeric" maxlength="2" placeholder="DD" aria-label="Day"><i>/</i><input id="cYr" class="yr" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-label="Year"><input id="cHr" class="gap" inputmode="numeric" maxlength="2" placeholder="hh" aria-label="Hour"><i>:</i><input id="cMi" inputmode="numeric" maxlength="2" placeholder="mm" aria-label="Minute"><select id="cAp" aria-label="AM or PM"><option>AM</option><option selected>PM</option></select></div><div class="pastPop hide" id="cPast" role="alert"></div><p class="small" id="cErr" role="alert" style="margin:0;color:#fff"></p><div class="row"><button class="mint" type="submit">${btn}</button>${extra}</div></form>`}
+function cForm(title,btn,extra){return `<form class="coffee" id="cForm"><b>${title}</b><label for="cWhere">Where</label><select id="cWhere"><option value="cafe">A public café</option><option value="coworking">A coworking space lobby</option><option value="video">Video call</option></select><span class="lbl" id="cWhenL">When</span><div class="dt" role="group" aria-labelledby="cWhenL"><input id="cMo" inputmode="numeric" maxlength="2" placeholder="MM" aria-label="Month"><i>/</i><input id="cDa" inputmode="numeric" maxlength="2" placeholder="DD" aria-label="Day"><i>/</i><input id="cYr" class="yr" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-label="Year"><input id="cHr" class="gap" inputmode="numeric" maxlength="2" placeholder="hh" aria-label="Hour"><i>:</i><input id="cMi" inputmode="numeric" maxlength="2" placeholder="mm" aria-label="Minute"><select id="cAp" aria-label="AM or PM"><option>AM</option><option selected>PM</option></select></div><div class="pastPop hide" id="cPast" role="alert"></div><div class="pastPop farPop hide" id="cFar" role="alertdialog" aria-labelledby="cFarQ"></div><p class="small" id="cErr" role="alert" style="margin:0;color:#fff"></p><div class="row"><button class="mint" type="submit">${btn}</button>${extra}</div></form>`}
 function fillWhen(c){if(!c||!c.d)return;const d=new Date(c.d),h=d.getHours(),z=n=>String(n).padStart(2,"0");
   $("cWhere").value=c.place||"cafe";$("cMo").value=z(d.getMonth()+1);$("cDa").value=z(d.getDate());$("cYr").value=d.getFullYear();$("cHr").value=z(h%12||12);$("cMi").value=z(d.getMinutes());$("cAp").value=h<12?"AM":"PM"}
 const fmtWhen=d=>d.toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
@@ -752,7 +820,7 @@ function wireWhen(){
     el.onkeydown=e=>{if((e.key==="/"||e.key===":"||e.key===" ")&&el.value){e.preventDefault();if(el.value.length===1)el.value="0"+el.value;$(DT[i+1]).focus()}
       else if(e.key==="Backspace"&&!el.value&&i>0){e.preventDefault();const pv=$(DT[i-1]);pv.focus();pv.value=pv.value.slice(0,-1)}};
     el.onfocus=()=>el.select()});
-  $("cAp").onchange=showPast;showPast()}
+  $("cAp").onchange=showPast;if($("cWhere"))$("cWhere").addEventListener("change",hideFar);showPast()}
 // Past dates: as soon as the date (or the time, for today) is in the past,
 // a pop-up appears under the boxes. Sending is blocked until it's fixed.
 function whenParts(){const v=id=>$(id).value,n=id=>+$(id).value;
@@ -764,9 +832,18 @@ function pastState(){const p=whenParts();if(!p.dateFull)return "";
   if(day<today)return "date";
   if(p.timeFull){const h=p.hr%12+($("cAp").value==="PM"?12:0);if(new Date(p.yr,p.mo-1,p.da,h,p.mi)<=new Date())return "time"}
   return ""}
-function showPast(){const st=pastState(),pop=$("cPast");if(!pop)return st;
+function hideFar(){const f=$("cFar");if(f&&!f.classList.contains("hide")){f.classList.add("hide");f.innerHTML=""}}
+function showPast(){const st=pastState(),pop=$("cPast");if(!pop)return st;hideFar();
   pop.innerHTML=st==="date"?"<b>This date has passed already.</b> Did you mean another date?":st==="time"?"<b>This time has passed already.</b> Did you mean a later time?":"";
   pop.classList.toggle("hide",!st);pop.closest("form").querySelector(".dt").classList.toggle("bad",!!st);if(st)$("cErr").textContent="";return st}
+// More than 3 months out? Ask once before sending, in case it's a typo (2027 instead of 2026).
+function farOut(d){const lim=new Date();lim.setMonth(lim.getMonth()+3);return d>lim}
+function askFar(cf,d){const f=$("cFar");
+  f.innerHTML=`<p id="cFarQ" style="margin:0 0 8px"><b>Are you sure you meant ${esc(d.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric",year:"numeric"}))} at ${esc(d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}))}?</b> That's more than 3 months away.</p><div class="row"><button type="button" class="mint" id="cFarYes">Yes, send it</button><button type="button" id="cFarNo">Change date</button></div>`;
+  f.classList.remove("hide");
+  $("cFarYes").onclick=()=>{cf.dataset.okFar=String(+d);hideFar();cf.requestSubmit()};
+  $("cFarNo").onclick=()=>{hideFar();$("cMo").focus()};
+  $("cFarYes").focus()}
 function readWhen(){
   const n=id=>+$(id).value,err=t=>{$("cErr").textContent=t;return null};
   const mo=n("cMo"),da=n("cDa"),yr=n("cYr"),hr=n("cHr"),mi=$("cMi").value===""?0:n("cMi");
@@ -1072,7 +1149,7 @@ function renderMatches(){
        <p class="small" style="margin:0">Reports are private. ${esc(p.name)} won't know who reported them. If you're in danger, call 911.</p>
      </form></div>
    <details class="mprof" open><summary>${m.role==="founder"?esc(p.kind)+" profile":"Startup profile"}</summary><div class="mpb">${m.role==="investor"?`<p style="margin:0">${esc(p.line)}</p>`:""}${detail(p,m.role)}</div></details>
-   <div class="msgs" id="msgs">${m.msgs.length?m.msgs.map(x=>`<div class="msg${x.me?" me":""}">${esc(x.t)}</div>`).join(""):'<p class="small" style="margin:0">Say hello with a real question! Quick ones like "hey" don\'t count toward unlocking coffee.</p>'}</div>
+   <div class="msgs" id="msgs" aria-live="polite">${m.msgs.length?m.msgs.map(x=>`<div class="msg${x.me?" me":""}">${esc(x.t)}</div>`).join("")+(m.typing?`<div class="msg typing" role="status"><span class="vh">${esc(p.name)} is typing</span><i></i><i></i><i></i></div>`:""):'<p class="small" style="margin:0">Say hello with a real question! Quick ones like "hey" don\'t count toward unlocking coffee.</p>'}</div>
    <form class="send" id="sForm"><label for="sText" class="hide">Message</label><input id="sText" placeholder="Write a message" autocomplete="off"><button class="solid" type="submit">Send</button></form>
    <p class="small demoOnly" style="margin:-6px 0 0">Replies from sample profiles are written by the demo.</p>
    ${coffee}`;
@@ -1081,14 +1158,15 @@ function renderMatches(){
   $("sForm").onsubmit=e=>{e.preventDefault();const t=$("sText").value.trim();if(!t)return;
     if(LIVE){$("sText").value="";API.send(m.matchId,t).then(async r=>{if(r.error){toast(r.error);$("sText").value=t;return}await liveMsgs(m);await liveCoffee(m);renderMatches();$("sText").focus()});return}
     m.msgs.push({me:true,t});
-    const theirs=m.msgs.filter(x=>!x.me).length;
-    const r=REPLIES[S.role];
-    if(t.length>=MINLEN&&theirs<r.length)m.msgs.push({me:false,t:r[theirs]});
-    $("sText").value="";save();renderMatches();renderMeter();$("sText").focus()};
+    $("sText").value="";save();renderMatches();renderMeter();
+    // They reply to real messages; a quick "hey" only gets a reply sometimes.
+    if(t.length>=MINLEN||Math.random()<.6)queueReply(m,p,t);
+    $("sText").focus()};
   const cf=$("cForm");
   const moving=RESCH===m.id&&m.coffee;
   if(cf){wireWhen();if(moving)fillWhen(m.coffee)}
   if(cf)cf.onsubmit=e=>{e.preventDefault();primeSound();const d=readWhen();if(!d)return;
+    if(farOut(d)&&cf.dataset.okFar!==String(+d)){askFar(cf,d);return}
     if(moving&&+d===+new Date(m.coffee.d)&&$("cWhere").value===m.coffee.place){$("cErr").textContent="That's the same time and place. Change something, or keep the current plan.";return}
     const sub=cf.querySelector("button[type=submit]");sub.disabled=true;
     if(LIVE){const old=moving?m.coffee:null;
@@ -1610,6 +1688,22 @@ button.solid,.btnlike.solid{box-shadow:0 2px 6px rgba(4,127,134,.22)}
 /* "Check your email!" after asking for a sign-in link */
 #signMsg .signHead{display:block;font:600 clamp(28px,4vw,36px)/1.15 Gelasio,Georgia,serif;color:var(--popt);margin:6px 0 6px}
 #signMsg:has(.signHead){font-size:16px}
+</style>
+<style>
+/* "Are you sure?" for coffee chats more than 3 months away */
+.farPop{color:#5c3206;border-color:#c07a1e;max-width:440px}
+.farPop::before{border-color:#c07a1e}
+.farPop .row{gap:8px}
+.farPop button{min-height:40px;padding:0 14px;font-size:15px}
+.farPop button:not(.mint){background:#fff;color:#5c3206;border:1.5px solid #c07a1e}
+</style>
+<style>
+/* demo "typing…" dots */
+.msg.typing{display:inline-flex;gap:4px;align-items:center;width:max-content;padding:12px 14px}
+.msg.typing i{width:7px;height:7px;border-radius:50%;background:var(--mute);opacity:.35;animation:tdot 1s infinite}
+.msg.typing i:nth-of-type(2){animation-delay:.15s}.msg.typing i:nth-of-type(3){animation-delay:.3s}
+@keyframes tdot{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){.msg.typing i{animation:none;opacity:.6}}
 </style>
 </body>
 </html>
