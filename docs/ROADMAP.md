@@ -20,7 +20,7 @@ Single HTML file, sample profiles, likes, matches, chat, coffee unlock and invit
 3. ~~Supabase: set Site URL and Redirect URLs to the new address.~~ Done.
 4. ~~Brevo: verify the domain, make a sender on it, generate a new SMTP key and paste it into Supabase.~~ Done: hello@pourr.me, DKIM and DMARC live.
 5. ~~Apply `supabase/migrations/20261222_report_reason_inappropriate_language.sql`.~~ Applied Dec 27, 2026.
-6. Test at pourr.me/#live (sign in, then a full match with a second account). Then flip `live` to `true` so plain pourr.me is the real app; the demo stays at pourr.me/#demo.
+6. Test at pourr.me/#live (sign in, then a full match with a second account). Then flip `live` to `true` so plain pourr.me is the real app; the demo stays at pourr.me/demo.
 - Accounts with email login, using a company-domain email for founders.
 - A database for profiles, likes, matches and messages.
 - Real invite codes tied to the person who invited.
