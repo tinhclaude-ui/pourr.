@@ -7,6 +7,8 @@
 <meta name="claude:search" content="A clickable phase 1 demo of Pourr, an invite-only matching app for startup founders and investors, like Hinge for fundraising. You pick a side, browse one profile at a time, click Connect or Pass, see a match's full profile, pin matches with a right-click, chat with matches, edit settings and your own profile, add a profile picture or pick an initials color, switch on dark mode, read the terms and unlock a coffee chat after a real conversation. A white page with vibrant teal blue-green highlights, all profiles are fictional samples.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/DMSans.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/Gelasio.woff" as="font" type="font/woff" crossorigin>
 <style>
 :root{color-scheme:light;--bg:#fff;--ink:#0b1a1c;--mute:#4f6567;--line:#cdecee;--pop:#047f86;--popt:#047f86;--pop2:#14c2c2;--tint:#ddf6f6;--tintink:#03595e;--card:#fff}
 :root[data-theme]{color-scheme:light}
@@ -909,16 +911,20 @@ function renderMeter(){
   renderPic();
 }
 
+const CH=["c0","c1","c2","c3","c4","c5"];
+function hsh(t){let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))>>>0;return h}
+function chipC(t){return CH[hsh(t)%CH.length]}
+function avC(t){return "a"+(hsh(t)%5)}
 function detail(p,role){
   let facts,body;
   if(role==="founder"){
     facts=[["Check size",money(p.min)+"–"+money(p.max)],["Stages",p.stages.join(", ")],["Based in",p.city]];
-    body=`<div><h3>About</h3><p style="margin:0">${esc(p.bio)}</p></div><div><h3>What they look for</h3><p style="margin:0">${esc(p.looks)}</p></div><div><h3>Sectors</h3>${p.sectors.map(s=>`<span class="chip">${esc(s)}</span>`).join("")}</div>`;
+    body=`<div><h3>About</h3><p style="margin:0">${esc(p.bio)}</p></div><div><h3>What they look for</h3><p style="margin:0">${esc(p.looks)}</p></div><div><h3>Sectors</h3>${p.sectors.map(s=>`<span class="chip ${chipC(s)}">${esc(s)}</span>`).join("")}</div>`;
   }else{
     facts=[["Stage",p.stage],["Raising",p.raise?money(p.raise):"Not set"],["Based in",p.city||"Not set"]];
     const tm=p.people?p.people.map(id=>{const q=PEOPLE.find(x=>x.id===id);return [q.id,q.name,q.role]}):(p.team||[]).map(t=>[t[2]||"",t[0],t[1]]);
     const web=/^https?:\/\//.test(p.web||"")?`<div><h3>Website</h3><a class="weblink" href="${esc(p.web)}" target="_blank" rel="noopener">${esc(p.web.replace(/^https?:\/\//,""))}</a>${/\.example\/?$/.test(p.web)?' <span class="small">(sample link, goes nowhere)</span>':""}</div>`:"";
-    body=`<div><h3>The team</h3><div class="team">${tm.map(([id,n,r])=>id?`<button type="button" class="person" data-person="${esc(id)}"><span class="av">${esc(initials(n))}</span><span><b>${esc(n)}</b><br><span class="small">${esc(r)}</span></span></button>`:`<div><span class="av">${esc(initials(n))}</span><span><b>${esc(n)}</b><br><span class="small">${esc(r)}</span></span></div>`).join("")}</div>${p.people?'<p class="small" style="margin:6px 0 0">Tap a team member to see their profile.</p>':""}</div><div><h3>Traction (self-reported)</h3><p style="margin:0">${esc(p.traction||"Not added yet")}</p></div><div><h3>Sectors</h3>${p.sectors.map(s=>`<span class="chip">${esc(s)}</span>`).join("")}</div>${web}`;
+    body=`<div><h3>The team</h3><div class="team">${tm.map(([id,n,r])=>id?`<button type="button" class="person" data-person="${esc(id)}"><span class="av">${esc(initials(n))}</span><span><b>${esc(n)}</b><br><span class="small">${esc(r)}</span></span></button>`:`<div><span class="av">${esc(initials(n))}</span><span><b>${esc(n)}</b><br><span class="small">${esc(r)}</span></span></div>`).join("")}</div>${p.people?'<p class="small" style="margin:6px 0 0">Tap a team member to see their profile.</p>':""}</div><div><h3>Traction (self-reported)</h3><p style="margin:0">${esc(p.traction||"Not added yet")}</p></div><div><h3>Sectors</h3>${p.sectors.map(s=>`<span class="chip ${chipC(s)}">${esc(s)}</span>`).join("")}</div>${web}`;
   }
   const by=p.by?`<p class="invby">Invited by <b>${esc(p.by)}</b></p>`:"";
   const bg=(t,a)=>a&&a.length?`<div><h3>${t}</h3><ul class="bgl">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:"";
@@ -937,7 +943,7 @@ function renderDeck(){
     bindUndo();return;
   }
   $("deck").innerHTML=`<article class="profile">
-   <div class="top"><span class="small kind">${esc(S.role==="founder"?p.kind:"Startup")}</span><h2>${esc(p.name)}</h2>${S.role==="investor"?`<p>${esc(p.line)}</p>`:""}</div>
+   <div class="top"><span class="cav ${avC(p.name)}" aria-hidden="true">${esc(initials(p.name))}</span><span class="small kind">${esc(S.role==="founder"?p.kind:"Startup")}</span><h2>${esc(p.name)}</h2>${S.role==="investor"?`<p>${esc(p.line)}</p>`:""}</div>
    <div class="body">${detail(p,S.role)}</div>
    <div class="acts"><button id="pass" type="button">Pass</button><button id="like" class="solid" type="button"${out?" disabled":""}>Connect</button></div>
    <p class="small" style="padding:0 28px 18px;margin:-8px 0 0;text-align:right"><button type="button" class="linkbtn" id="repCard" style="color:var(--mute)">Report this profile</button></p>
@@ -1552,6 +1558,50 @@ fieldset{border:0;padding:0}
 .acts.arrows #like{color:var(--popt)}
 .acts.arrows #like:disabled{color:var(--mute);opacity:.5}
 .acts.arrows span{font-size:22px;vertical-align:-2px}
+</style>
+<style>
+@font-face{font-family:"DM Sans";src:url(fonts/DMSans.woff) format("woff");font-weight:100 1000;font-display:swap}
+@font-face{font-family:Gelasio;src:url(fonts/Gelasio.woff) format("woff");font-weight:400 700;font-display:swap}
+/* ---- Warmer, app-like look: Gelasio + DM Sans (fonts/ folder, OFL licensed), cream background, soft accent colors. Loaded last. ---- */
+:root{--bg:#faf7f2;--popt:#03737a;--line:#e7e1d7;--mute:#5b6766;--ink:#16201f;--cara:#9c541c;--ctint:#f7ebdd}
+:root.dark{--bg:#0f1516;--card:#162022;--line:#26363a;--cara:#e2a46c;--ctint:#2a2119}
+body{font-family:"DM Sans",Inter,system-ui,sans-serif}
+h1,h2,h3,.brand,.facts b,#foot .logo,#gate .l h1,.steps li b,.codes code{font-family:Gelasio,Georgia,serif!important;font-weight:600;letter-spacing:-.01em}
+.profile h3,#pv .pbd h3,.mprof h3,.prev h3,fieldset legend,.sbox h3.small{font-family:"DM Sans",sans-serif!important}
+.steps li::before{font-family:"DM Sans",sans-serif!important}
+#app>header,body>header{background:var(--card);border-bottom:1px solid var(--line)}
+#app .brand{color:var(--popt);font-size:26px}
+.tabs button{font-family:"DM Sans",sans-serif;font-weight:500}
+.tabs button[aria-selected=true]{color:var(--popt)}
+/* profile card: soft two-tone band with an avatar, like a cover photo */
+.profile{background:var(--card);box-shadow:0 1px 2px rgba(40,30,20,.05),0 8px 24px rgba(40,30,20,.06)!important}
+.profile .top{position:relative;background:linear-gradient(120deg,#dff2f1 0%,#f6eadc 100%)!important;padding:22px 28px 18px!important;display:grid;grid-template-columns:auto 1fr;column-gap:16px;align-items:center}
+:root.dark .profile .top{background:linear-gradient(120deg,#12302f 0%,#2b2118 100%)!important}
+.profile .top .cav{grid-row:1/span 3;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 22px/1 "DM Sans",sans-serif;border:3px solid var(--card)}
+.profile .top>*:not(.cav):not(.stamp){grid-column:2}
+.profile .top .kind{color:var(--tintink)!important}
+:root.dark .profile .top .kind{color:#8fe3e3!important}
+.profile .top h2{font-size:clamp(26px,3.4vw,34px)}
+.profile .stamp{grid-column:auto!important}
+.a0{background:#047f86}.a1{background:#9c541c}.a2{background:#4b7541}.a3{background:#2d66a0}.a4{background:#784789}
+/* sector chips in soft colors */
+.chip{border:0!important;font-weight:500}
+.chip.c0{background:#dcf1f0;color:#034f53}.chip.c1{background:#f6e6d6;color:#713a10}.chip.c2{background:#e2efdf;color:#2c5527}
+.chip.c3{background:#dfeaf7;color:#1d4a75}.chip.c4{background:#eee3f2;color:#552a64}.chip.c5{background:#f2ecd9;color:#584610}
+:root.dark .chip.c0{background:#123534;color:#9fe5e3}:root.dark .chip.c1{background:#3a2716;color:#f2c59c}:root.dark .chip.c2{background:#1d3019;color:#b9e2ae}
+:root.dark .chip.c3{background:#172a40;color:#a9cdf5}:root.dark .chip.c4{background:#2e1d36;color:#ddb9ea}:root.dark .chip.c5{background:#332b13;color:#e8d79a}
+/* invited-by line and fact numbers get a touch of the coffee accent */
+.invby b{color:var(--cara)}
+.facts b{font-size:20px}
+@media (max-width:600px){.facts b{font-size:16px;line-height:1.25}.facts>div:first-child b{white-space:nowrap}.profile .top{padding:18px 20px 16px!important;column-gap:12px}.profile .top .cav{width:50px;height:50px;font-size:18px}}
+/* buttons: teal primary, warm hover */
+button.solid,.btnlike.solid{box-shadow:0 2px 6px rgba(4,127,134,.22)}
+.acts.arrows #pass:hover{color:var(--cara)}
+/* matches list avatars + chat bubbles */
+.mlist button{background:var(--card)}
+.chat{background:var(--card)}
+/* How it works numbers alternate teal and coffee */
+.steps li:nth-child(even)::before{background:linear-gradient(140deg,#9c541c 35%,#b5672a)!important}
 </style>
 </body>
 </html>
