@@ -4,6 +4,7 @@
 window.STINGE_CONFIG = {
   // Live mode is OFF for now: the site runs the offline demo (code DEMO-BOS)
   // for everyone. Change to true to turn real accounts back on.
+  // To test real accounts without changing what visitors see, open pourr.me/#live
   live: false,
   url: "https://pwexxlxftiyuvaggoglg.supabase.co",
   anonKey: "sb_publishable_6hclU7rXJkksEOzxtVFrVA_pUk4vRgl",

@@ -654,7 +654,7 @@ const fresh=()=>({joined:false,role:"founder",acc:false,tab:"about",used:{founde
 let S;
 
 const API=window.StingeAPI;
-const LIVE=!!(API&&API.enabled)&&(window.STINGE_CONFIG||{}).live!==false&&location.hash!=="#demo";
+const LIVE=!!(API&&API.enabled)&&((window.STINGE_CONFIG||{}).live!==false||location.hash==="#live")&&location.hash!=="#demo"; // #live = test real accounts while visitors still get the demo
 const KEY=LIVE?"stinge-live":"stinge-demo";
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(d){

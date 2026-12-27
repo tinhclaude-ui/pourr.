@@ -42,6 +42,10 @@ with sync_playwright() as p:
     check("no sign-in form in demo", not pg.is_visible("#signForm"))
     check("no errors", not errs, errs)
 
+    print("Repo's config.js (live: false) + #live turns real accounts on for that visit only")
+    pg, errs = page(qs="#live", mock="real-config")
+    check("#live turns real accounts on", "live" in pg.evaluate("document.body.className") and not pg.is_visible("#useDemo"))
+    check("no errors with #live", not errs, errs)
     print("Repo's config.js (live: false) gives everyone the demo")
     pg, errs = page(mock="real-config")
     check("demo gate with DEMO-BOS", pg.is_visible("#useDemo"))
