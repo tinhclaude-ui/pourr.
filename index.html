@@ -1420,7 +1420,7 @@ function start(d){
     $("signMsg").textContent=again?"Sending a new link…":"Sending…";$("resendBtn").disabled=true;
     API.signIn(em).then(r=>{
       if(r.error){$("signMsg").textContent=signErr(r.error);$("resendBtn").disabled=false;if(!sentTo)return}
-      else{sentTo=em;$("signMsg").textContent=(again?"New link sent! ":"Check your email! ")+"We sent a sign-in link to "+em+". Open the newest one on this device.";}
+      else{sentTo=em;$("signMsg").innerHTML=`<span class="signHead">${again?"New link sent!":"Check your email!"}</span>We sent a sign-in link to <b>${esc(em)}</b>. Open the newest one on this device.`;}
       $("resendRow").classList.remove("hide");
       let left=60;clearInterval(waitT);$("resendBtn").disabled=true;$("resendWait").textContent="(in "+left+"s)";
       waitT=setInterval(()=>{left--;if(left<=0){clearInterval(waitT);$("resendBtn").disabled=false;$("resendWait").textContent=""}else $("resendWait").textContent="(in "+left+"s)"},1000)})}
@@ -1605,6 +1605,11 @@ button.solid,.btnlike.solid{box-shadow:0 2px 6px rgba(4,127,134,.22)}
 .chat{background:var(--card)}
 /* How it works numbers alternate teal and coffee */
 .steps li:nth-child(even)::before{background:linear-gradient(140deg,#9c541c 35%,#b5672a)!important}
+</style>
+<style>
+/* "Check your email!" after asking for a sign-in link */
+#signMsg .signHead{display:block;font:600 clamp(28px,4vw,36px)/1.15 Gelasio,Georgia,serif;color:var(--popt);margin:6px 0 6px}
+#signMsg:has(.signHead){font-size:16px}
 </style>
 </body>
 </html>

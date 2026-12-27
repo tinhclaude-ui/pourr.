@@ -78,6 +78,8 @@ with sync_playwright() as p:
     pg.fill("#sEmail", "nope"); pg.click("#signForm button[type=submit]"); check("bad email rejected", "valid email" in pg.inner_text("#signMsg"))
     pg.fill("#sEmail", "tinh@example.com"); pg.click("#signForm button[type=submit]"); pg.wait_for_timeout(100)
     check("link sent message", "Check your email" in pg.inner_text("#signMsg"))
+    check("Check your email! is big", pg.evaluate("parseFloat(getComputedStyle(document.querySelector('#signMsg .signHead')).fontSize)") >= 28)
+    pg.screenshot(path="/tmp/sent.jpg", type="jpeg", quality=70)
     check("Didn't get an email? row shows", pg.is_visible("#resendRow") and "Didn't get an email?" in pg.inner_text("#resendRow"))
     check("Resend waits 60s first", pg.is_disabled("#resendBtn") and "60s" in pg.inner_text("#resendWait"))
     check("Resend is blue", pg.eval_on_selector("#resendBtn", "e=>getComputedStyle(e).color") != "")
