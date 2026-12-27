@@ -98,7 +98,7 @@ body.live .demoOnly{display:none!important}body:not(.live) .liveOnly{display:non
     <input id="jName" class="liveOnly" autocomplete="name" placeholder="Your full name">
     <label for="code">Invite code</label>
     <input id="code" autocomplete="off" placeholder="DEMO-BOS">
-    <p class="small demoOnly" style="margin:0">Just trying it out? Use the code DEMO-BOS.</p>
+    <p class="small demoOnly" style="margin:0">Just trying it out? <button type="button" class="linkbtn" id="useDemo">Fill in DEMO-BOS</button></p>
     <div class="roles">
       <label><input type="radio" name="role" id="rf" value="founder" checked>I'm a founder</label>
       <label><input type="radio" name="role" id="ri" value="investor">I'm an investor</label>
@@ -314,6 +314,7 @@ button.danger{background:#c0392b;border-color:#c0392b;color:#fff}button.danger.g
     <li><div><b>Introductions and small talk.</b> Once you connect, matches can <strong>talk and ask questions</strong> regarding the startup.</div></li>
     <li><div><b>Meet for coffee.</b> After a certain amount of messages, a <strong>coffee chat opportunity will be unlocked!</strong> If both sides agree and wish to continue, then they'll schedule a <strong>face-to-face chat!</strong> <strong>Voila!</strong></div></li>
   </ol>
+  <button type="button" id="goDisc" class="solid" style="justify-self:start;min-width:180px">Discover! <span aria-hidden="true">&rarr;</span></button>
   <p class="small">Pourr is only for introductions. It doesn't offer, sell or recommend securities, doesn't handle money, and takes no fee tied to any investment. Investor accreditation is self-reported in this demo.</p>
   <button id="reset" class="demoOnly" type="button" style="justify-self:start">Reset the demo</button>
 </section>
@@ -1444,6 +1445,8 @@ function start(d){
   $("mmRole").onclick=()=>{closeMore();$("roleSel").value=S.role==="founder"?"investor":"founder";$("roleSel").onchange();toast(S.role==="founder"?"Now viewing as a founder.":"Now viewing as an investor.")};
   $("mmDark").onclick=()=>{$("darkT").checked=!S.dark;$("darkT").onchange();syncMenu();closeMore()};
   $("mmOut").onclick=()=>{closeMore();$("signOut").click()};
+  $("useDemo").onclick=()=>{const c=$("code");c.value="DEMO-BOS";c.dispatchEvent(new Event("input",{bubbles:true}));($("rf").checked?$("rf"):$("ri")).focus()};
+  $("goDisc").onclick=()=>{setTab("discover");scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})};
   $("rpForm").onsubmit=sendReport;$("rpCancel").onclick=closeReport;
   $("repPop").onclick=e=>{if(e.target.id==="repPop")closeReport()};
   addEventListener("keydown",e=>{if(e.key==="Escape"&&RP)closeReport()});
