@@ -911,6 +911,16 @@ async function liveOpenChat(m){
   if(!L.subs[m.matchId])L.subs[m.matchId]=API.listen(m.matchId,row=>{if(!m.msgs.find(x=>x.k===row.id)){m.msgs.push({k:row.id,me:row.sender===L.uid,t:row.body});liveCoffee(m).then(()=>{if(!$("matches").classList.contains("hide")&&S.open===m.id)renderMatches()})}});
   if(!$("matches").classList.contains("hide")&&S.open===m.id)renderMatches();
 }
+// Demo replies arrive a moment after you send, which redraws the chat. Keep whatever you were
+// typing in the coffee chat form (date, time, place, note) and where your cursor was.
+{const draw=renderMatches;renderMatches=function(){
+  const f=$("cForm"),same=f&&$("chat").dataset.for===S.open,ids=["cMo","cDa","cYr","cHr","cMi","cAp","cWhere","cNote"];
+  const kept=same?Object.fromEntries(ids.filter(id=>$(id)).map(id=>[id,$(id).value])):null,foc=same&&document.activeElement?document.activeElement.id:"";
+  draw();
+  if(!kept||!$("cForm")||$("chat").dataset.for!==S.open)return;
+  for(const [id,v] of Object.entries(kept))if($(id)&&v!=="")$(id).value=v;
+  if(typeof showPast==="function")showPast();
+  if(foc&&ids.includes(foc)&&$(foc)){const el=$(foc);el.focus();try{const n=el.value.length;el.setSelectionRange(n,n)}catch(e){}}}}
 function showGate(step,msg){
   $("app").classList.add("hide");$("gate").classList.remove("hide");startScenes();
   $("signForm").classList.toggle("hide",step!=="sign");$("gateForm").classList.toggle("hide",step!=="join");
