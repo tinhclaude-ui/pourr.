@@ -25,6 +25,8 @@
   window.StingeAPI = {
     enabled: true,
     signIn: () => ok({}),
+    // Mock code check: 123456 works, anything else is "expired or invalid", like Supabase.
+    verify: async (email, token) => { if (token === "123456") { state.signedIn = true; sessionStorage.removeItem("mockOut"); return ok({}); } return { data: null, error: "Token has expired or is invalid" }; },
     signOut: () => { state.signedIn = false; sessionStorage.setItem("mockOut", "1"); return ok({}); },
     session: async () => (state.signedIn ? { user: { id: ME, email: "tinh@example.com" } } : null),
     onAuth: () => ({}),

@@ -32,7 +32,9 @@
     enabled,
 
     // ---------- Signing in (email link, no password to store) ----------
-    signIn: (email) => wrap(db.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } })),
+    // Emails a one-time code (the email template shows {{ .Token }}); nobody leaves the page.
+    signIn: (email) => wrap(db.auth.signInWithOtp({ email, options: { shouldCreateUser: true } })),
+    verify: (email, token) => wrap(db.auth.verifyOtp({ email, token, type: "email" })),
     signOut: () => wrap(db.auth.signOut()),
     session: async () => (await db.auth.getSession()).data.session,
     onAuth: (fn) => db.auth.onAuthStateChange((_event, session) => fn(session)),

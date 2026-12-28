@@ -39,7 +39,7 @@ The tests use a small stand-in for Supabase Auth (`supabase/tests/local_auth_stu
 
 1. **Create a Supabase account and project** at supabase.com. The Free plan is enough for a pilot. Two catches: free projects **pause after a week with little activity** (you resume them from the dashboard), and you get 2 active free projects.
 2. **Load the schema.** In the project, open **SQL Editor**, paste all of `supabase/schema.sql` and click **Run**. Run it only once on a new project.
-3. **Turn on email sign-in.** Go to **Authentication → Providers → Email** and make sure it's on. Pourr signs people in with an emailed link, so there are no passwords to store.
+3. **Turn on email sign-in.** Go to **Authentication → Providers → Email** and make sure it's on. Pourr signs people in with a code sent by email (typed into the page), so there are no passwords to store. The email templates in `supabase/email-templates/` must include `{{ .Token }}` for Supabase to send a code.
 4. **Set the site address.** Under **Authentication → URL Configuration**, set **Site URL** to `https://pourr.me`, and add `https://pourr.me/**` and `https://www.pourr.me/**` under **Redirect URLs**.
 5. **Turn on live chat.** In **Database → Publications** (or the table's Realtime switch), enable Realtime for the `messages` table.
 6. **Connect the site.** Copy `js/config.example.js` to `js/config.js` and paste in the **Project URL** and the **anon / publishable key** from **Project Settings → API**. That key is meant to be public. **Never** put the `service_role` / secret key in the site or on GitHub.

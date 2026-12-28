@@ -86,12 +86,20 @@ body.live .demoOnly{display:none!important}body:not(.live) .liveOnly{display:non
   </div>
   <form class="r liveOnly hide" id="signForm" novalidate>
     <h2 style="font-size:28px">Welcome to Pourr!</h2>
-    <p style="margin:0">Enter your email and we'll send you a sign-in link. No password needed.</p>
+    <p style="margin:0">Enter your email and we'll send you a sign-in code. No password needed.</p>
     <label for="sEmail">Email</label>
     <input id="sEmail" type="email" autocomplete="email" placeholder="you@example.com">
     <p id="signMsg" class="small" style="margin:0" aria-live="polite"></p>
-    <p id="resendRow" class="small hide" style="margin:0">Didn't get an email? <button type="button" id="resendBtn" class="linkbtn">Resend</button> <span id="resendWait"></span></p>
-    <button class="solid" type="submit">Email me a sign-in link</button>
+    <button class="solid" type="submit">Email me a code</button>
+  </form>
+  <form class="r liveOnly hide" id="codeForm" novalidate>
+    <h2 class="signHead" style="font-size:clamp(28px,4vw,36px);margin:0">Check your email!</h2>
+    <p style="margin:0" id="codeTo"></p>
+    <label for="sCode">Sign-in code</label>
+    <input id="sCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" placeholder="••••••" aria-describedby="codeMsg">
+    <p id="codeMsg" class="small" style="margin:0" aria-live="polite"></p>
+    <button class="solid" type="submit">Verify</button>
+    <p class="small" style="margin:0">Didn't get it? <button type="button" id="codeResend" class="linkbtn">Resend</button> <span id="codeWait"></span> · <button type="button" id="codeBack" class="linkbtn">Use a different email</button></p>
   </form>
   <form class="r" id="gateForm">
     <h2 style="font-size:28px">Got an invite? Come on in!</h2>
@@ -912,7 +920,7 @@ async function liveOpenChat(m){
 }
 function showGate(step,msg){
   $("app").classList.add("hide");$("gate").classList.remove("hide");startScenes();
-  $("signForm").classList.toggle("hide",step!=="sign");$("gateForm").classList.toggle("hide",step!=="join");
+  $("signForm").classList.toggle("hide",step!=="sign");$("gateForm").classList.toggle("hide",step!=="join");$("codeForm").classList.toggle("hide",step!=="code");
   if(msg)$(step==="sign"?"signMsg":"gateErr").textContent=msg;
 }
 async function liveBoot(){
@@ -1489,20 +1497,31 @@ function start(d){
   window.claude?.hot?.snapshot?.(()=>({S}));
   $("rf").onchange=$("ri").onchange=()=>$("accWrap").classList.toggle("hide",!$("ri").checked);
   $("signForm").onsubmit=e=>{e.preventDefault();const em=$("sEmail").value.trim();
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){$("signMsg").textContent="Enter a valid email address.";$("resendRow").classList.add("hide");return}
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){$("signMsg").textContent="Enter a valid email address.";return}
     sendLink(em,false)};
-  // Sends the sign-in link. Supabase allows one email per address per minute,
-  // so Resend waits 60 seconds between tries.
+  // Emails a sign-in code, then shows the code box. Supabase allows one email per address
+  // per minute, so Resend waits 60 seconds between tries.
   let sentTo="",waitT=null;
+  function startWait(){let left=60;clearInterval(waitT);$("codeResend").disabled=true;$("codeWait").textContent="(in "+left+"s)";
+    waitT=setInterval(()=>{left--;if(left<=0){clearInterval(waitT);$("codeResend").disabled=false;$("codeWait").textContent=""}else $("codeWait").textContent="(in "+left+"s)"},1000)}
   function sendLink(em,again){
-    $("signMsg").textContent=again?"Sending a new link…":"Sending…";$("resendBtn").disabled=true;
+    const msg=again?"codeMsg":"signMsg";$(msg).textContent=again?"Sending a new code…":"Sending…";$("codeResend").disabled=true;
     API.signIn(em).then(r=>{
-      if(r.error){$("signMsg").textContent=signErr(r.error);$("resendBtn").disabled=false;if(!sentTo)return}
-      else{sentTo=em;$("signMsg").innerHTML=`<span class="signHead">${again?"New link sent!":"Check your email!"}</span>We sent a sign-in link to <b>${esc(em)}</b>. Open the newest one on this device.`;}
-      $("resendRow").classList.remove("hide");
-      let left=60;clearInterval(waitT);$("resendBtn").disabled=true;$("resendWait").textContent="(in "+left+"s)";
-      waitT=setInterval(()=>{left--;if(left<=0){clearInterval(waitT);$("resendBtn").disabled=false;$("resendWait").textContent=""}else $("resendWait").textContent="(in "+left+"s)"},1000)})}
-  $("resendBtn").onclick=()=>{const em=$("sEmail").value.trim()||sentTo;if(em)sendLink(em,true)};
+      if(r.error){$(msg).textContent=signErr(r.error);$("codeResend").disabled=false;return}
+      sentTo=em;$("signMsg").textContent="";
+      $("codeTo").innerHTML=`We sent a sign-in code to <b>${esc(em)}</b>. Type it here to keep going.`;
+      $("codeMsg").textContent=again?"New code sent! Use the newest email.":"";
+      $("codeForm").querySelector("h2").textContent=again?"New code sent!":"Check your email!";
+      showGate("code");$("sCode").value="";$("sCode").focus();startWait()})}
+  $("codeResend").onclick=()=>{if(sentTo)sendLink(sentTo,true)};
+  $("codeBack").onclick=()=>{clearInterval(waitT);$("codeMsg").textContent="";showGate("sign");$("sEmail").focus()};
+  $("sCode").oninput=()=>{const v=$("sCode").value.replace(/\D/g,"").slice(0,10);if(v!==$("sCode").value)$("sCode").value=v;$("codeMsg").textContent=""};
+  $("codeForm").onsubmit=async e=>{e.preventDefault();const code=$("sCode").value.replace(/\D/g,"");
+    if(code.length<6){$("codeMsg").textContent="Enter the code from your email (at least 6 digits).";$("sCode").focus();return}
+    const btn=$("codeForm").querySelector("button[type=submit]");btn.disabled=true;$("codeMsg").textContent="Checking…";
+    const r=await API.verify(sentTo,code);btn.disabled=false;
+    if(r.error){$("codeMsg").textContent=/expired|invalid/i.test(String(r.error))?"That code didn't work. Check the newest email, or tap Resend.":signErr(r.error);$("sCode").select();return}
+    clearInterval(waitT);$("codeMsg").textContent="";liveBoot()};
   $("gateForm").onsubmit=e=>{e.preventDefault();
     const code=$("code").value.trim().toUpperCase();
     const role=$("ri").checked?"investor":"founder";
@@ -1685,9 +1704,9 @@ button.solid,.btnlike.solid{box-shadow:0 2px 6px rgba(4,127,134,.22)}
 .steps li:nth-child(even)::before{background:linear-gradient(140deg,#9c541c 35%,#b5672a)!important}
 </style>
 <style>
-/* "Check your email!" after asking for a sign-in link */
-#signMsg .signHead{display:block;font:600 clamp(28px,4vw,36px)/1.15 Gelasio,Georgia,serif;color:var(--popt);margin:6px 0 6px}
-#signMsg:has(.signHead){font-size:16px}
+/* "Check your email!" code step after asking for a sign-in code */
+#codeForm .signHead{font-family:Gelasio,Georgia,serif;color:var(--popt)}
+#sCode{font-size:24px;letter-spacing:.3em;font-variant-numeric:tabular-nums;max-width:260px}
 </style>
 <style>
 /* "Are you sure?" for coffee chats more than 3 months away */
