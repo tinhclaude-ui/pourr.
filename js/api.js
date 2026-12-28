@@ -32,9 +32,9 @@
     enabled,
 
     // ---------- Signing in (email link, no password to store) ----------
-    // Emails a one-time code (the email template shows {{ .Token }}); nobody leaves the page.
-    signIn: (email) => wrap(db.auth.signInWithOtp({ email, options: { shouldCreateUser: true } })),
-    verify: (email, token) => wrap(db.auth.verifyOtp({ email, token, type: "email" })),
+    signIn: (email) => wrap(db.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } })),
+    // The email button links straight to pourr.me/?token_hash=...; this finishes sign-in on the page.
+    verifyLink: (token_hash, type) => wrap(db.auth.verifyOtp({ token_hash, type: type || "email" })),
     signOut: () => wrap(db.auth.signOut()),
     session: async () => (await db.auth.getSession()).data.session,
     onAuth: (fn) => db.auth.onAuthStateChange((_event, session) => fn(session)),

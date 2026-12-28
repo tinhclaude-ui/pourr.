@@ -4,8 +4,8 @@ Paste these into Supabase: **Authentication → Emails → Templates**.
 
 | Supabase template | File | Subject |
 |---|---|---|
-| Confirm signup (new people) | `confirm-signup.html` | Your Pourr code |
-| Magic link (Supabase's name; it's the sign-in code for returning people) | `sign-in-code.html` | Your Pourr sign-in code |
+| Confirm signup (new people) | `confirm-signup.html` | Welcome to Pourr, confirm your email |
+| Magic link (Supabase's name; it's the sign-in link for returning people) | `sign-in-link.html` | Your Pourr sign-in link |
 
 Built for email apps: tables, inline styles, system fonts (email apps ignore web fonts), no images.
-`{{ .Token }}` (the code) and `{{ .Email }}` are filled in by Supabase. Because the templates show `{{ .Token }}` and no link, Supabase sends a code that people type into pourr.me.
+`{{ .SiteURL }}`, `{{ .TokenHash }}` and `{{ .Email }}` are filled in by Supabase. The button links straight to pourr.me (`?token_hash=…`), and the page finishes sign-in itself, so nobody passes through supabase.co. This needs **Site URL** set to `https://pourr.me` under Authentication → URL Configuration.
