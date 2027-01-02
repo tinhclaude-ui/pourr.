@@ -94,6 +94,11 @@ body.live .demoOnly{display:none!important}body:not(.live) .liveOnly{display:non
     <button class="solid" type="submit">Email me a sign-in link</button>
     <p class="small" style="margin:0">Just trying it out? <button type="button" class="linkbtn" id="tryDemo">Use the demo with DEMO-BOS</button></p>
   </form>
+  <form class="r liveOnly hide codeBox" id="codeForm" novalidate>
+    <label for="sCode">Opened the email on another device? Type the code from the email here instead.</label>
+    <div class="row"><input id="sCode" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="••••••" aria-describedby="codeMsg"><button type="submit">Verify</button></div>
+    <p id="codeMsg" class="small" style="margin:0" aria-live="polite"></p>
+  </form>
   <form class="r" id="gateForm">
     <h2 style="font-size:28px">Got an invite? Come on in!</h2>
     <p class="small liveOnly" style="margin:0" id="joinWho"></p>
@@ -924,7 +929,7 @@ async function liveOpenChat(m){
   if(foc&&ids.includes(foc)&&$(foc)){const el=$(foc);el.focus();try{const n=el.value.length;el.setSelectionRange(n,n)}catch(e){}}}}
 function showGate(step,msg){
   $("app").classList.add("hide");$("gate").classList.remove("hide");startScenes();
-  $("signForm").classList.toggle("hide",step!=="sign");$("gateForm").classList.toggle("hide",step!=="join");
+  $("signForm").classList.toggle("hide",step!=="sign");if(step!=="sign")$("codeForm").classList.add("hide");$("gateForm").classList.toggle("hide",step!=="join");
   if(msg)$(step==="sign"?"signMsg":"gateErr").textContent=msg;
 }
 let READY=false; // true right after the email button signs someone in
@@ -1521,10 +1526,17 @@ function start(d){
     $("signMsg").textContent=again?"Sending a new link…":"Sending…";$("resendBtn").disabled=true;
     API.signIn(em).then(r=>{
       if(r.error){$("signMsg").textContent=signErr(r.error);$("resendBtn").disabled=false;if(!sentTo)return}
-      else{sentTo=em;$("signMsg").innerHTML=`<span class="signHead">${again?"New link sent!":"Check your email!"}</span>We sent a sign-in link to <b>${esc(em)}</b>. Tap the button in the newest email.`;}
+      else{sentTo=em;$("signMsg").innerHTML=`<span class="signHead">${again?"New link sent!":"Check your email!"}</span>We sent a sign-in link to <b>${esc(em)}</b>. Tap the button in the newest email.`;$("codeForm").classList.remove("hide");$("sCode").value="";$("codeMsg").textContent=""}
       $("resendRow").classList.remove("hide");
       let left=60;clearInterval(waitT);$("resendBtn").disabled=true;$("resendWait").textContent="(in "+left+"s)";
       waitT=setInterval(()=>{left--;if(left<=0){clearInterval(waitT);$("resendBtn").disabled=false;$("resendWait").textContent=""}else $("resendWait").textContent="(in "+left+"s)"},1000)})}
+  $("sCode").oninput=()=>{const v=$("sCode").value.replace(/\D/g,"").slice(0,6);if(v!==$("sCode").value)$("sCode").value=v;$("codeMsg").textContent=""};
+  $("codeForm").onsubmit=async e=>{e.preventDefault();const code=$("sCode").value.replace(/\D/g,"");
+    if(code.length!==6){$("codeMsg").textContent="Type the whole 6-digit code from the email.";$("sCode").focus();return}
+    const b=$("codeForm").querySelector("button");b.disabled=true;$("codeMsg").textContent="Checking…";
+    const r=await API.verify(sentTo,code);b.disabled=false;
+    if(r.error){$("codeMsg").textContent=/expired|invalid/i.test(String(r.error))?"That code didn't work. If you already tapped the button on another device, the code is used up. Tap Resend for a new one.":signErr(r.error);$("sCode").select();return}
+    $("codeMsg").textContent="";READY=true;liveBoot()};
   $("resendBtn").onclick=()=>{const em=$("sEmail").value.trim()||sentTo;if(em)sendLink(em,true)};
   $("gateForm").onsubmit=e=>{e.preventDefault();
     const code=$("code").value.trim().toUpperCase();
@@ -1731,6 +1743,13 @@ button.solid,.btnlike.solid{box-shadow:0 2px 6px rgba(4,127,134,.22)}
 .msg.typing i:nth-of-type(2){animation-delay:.15s}.msg.typing i:nth-of-type(3){animation-delay:.3s}
 @keyframes tdot{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-2px)}}
 @media (prefers-reduced-motion:reduce){.msg.typing i{animation:none;opacity:.6}}
+</style>
+<style>
+/* backup code under "Check your email!" */
+.codeBox{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.codeBox label{font-size:15px}
+.codeBox .row{gap:8px;flex-wrap:nowrap}
+#sCode{font-size:20px;letter-spacing:.25em;font-variant-numeric:tabular-nums;max-width:200px}
 </style>
 </body>
 </html>

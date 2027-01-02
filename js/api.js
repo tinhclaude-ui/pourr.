@@ -35,6 +35,8 @@
     signIn: (email) => wrap(db.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } })),
     // The email button links straight to pourr.me/?token_hash=...; this finishes sign-in on the page.
     verifyLink: (token_hash, type) => wrap(db.auth.verifyOtp({ token_hash, type: type || "email" })),
+    // Backup: the 6-digit code from the same email, typed on the device where the email was entered.
+    verify: (email, token) => wrap(db.auth.verifyOtp({ email, token, type: "email" })),
     signOut: () => wrap(db.auth.signOut()),
     session: async () => (await db.auth.getSession()).data.session,
     onAuth: (fn) => db.auth.onAuthStateChange((_event, session) => fn(session)),

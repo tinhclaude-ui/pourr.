@@ -25,6 +25,7 @@
   window.StingeAPI = {
     enabled: true,
     signIn: () => ok({}),
+    verify: async (email, token) => { if (token === "123456") { state.signedIn = true; sessionStorage.removeItem("mockOut"); return ok({}); } return { data: null, error: "Token has expired or is invalid" }; },
     verifyLink: async (h) => { if (h === "good") { state.signedIn = true; sessionStorage.removeItem("mockOut"); return ok({}); } return { data: null, error: "Email link is invalid or has expired" }; },
     signOut: () => { state.signedIn = false; sessionStorage.setItem("mockOut", "1"); return ok({}); },
     session: async () => (state.signedIn ? { user: { id: ME, email: "tinh@example.com" } } : null),
