@@ -17,7 +17,7 @@ def check(name, cond, info=""):
 def login(pg):
     pg.route("**/js/config.js", lambda r: r.fulfill(status=404, body=""))
     pg.goto(URL); pg.wait_for_timeout(300)
-    pg.fill("#code", "DEMO-BOS"); pg.check("#tos"); pg.click("#gateForm button[type=submit]")
+    pg.fill("#sEmail", "demo@example.com"); pg.click("#signForm button[type=submit]"); pg.fill("#code", "DEMO-BOS"); pg.check("#tos"); pg.click("#gateForm button[type=submit]")
     pg.wait_for_timeout(300); pg.click("[data-t=discover]"); pg.wait_for_timeout(200)
 
 def swipe(pg, dx, dy=0, steps=8):

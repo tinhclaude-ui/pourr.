@@ -84,15 +84,16 @@ body.live .demoOnly{display:none!important}body:not(.live) .liveOnly{display:non
     <p class="lead">Welcome! Pourr is where founders and investors meet for real conversations, and the best ones end over coffee.</p>
     <p class="scene" aria-hidden="true"><span class="on">A founder in Allston has an idea.</span><span>An angel in Back Bay has a free Tuesday.</span><span>Ten connects a week. Real conversations.</span><span>Then, coffee.</span></p>
   </div>
-  <form class="r liveOnly hide" id="signForm" novalidate>
+  <form class="r hide" id="signForm" novalidate>
     <h2 style="font-size:28px">Welcome to Pourr!</h2>
-    <p style="margin:0">Enter your email and we'll send you a sign-in link. No password needed.</p>
+    <p style="margin:0" class="liveOnly">Enter your email and we'll send you a sign-in link. No password needed.</p>
+    <p style="margin:0" class="demoOnly">Enter your email to get started. It's the demo, so nothing gets sent.</p>
     <label for="sEmail">Email</label>
     <input id="sEmail" type="email" autocomplete="email" placeholder="you@example.com">
     <p id="signMsg" class="small" style="margin:0" aria-live="polite"></p>
     <p id="resendRow" class="small hide" style="margin:0">Didn't get an email? <button type="button" id="resendBtn" class="linkbtn">Resend</button> <span id="resendWait"></span></p>
-    <button class="solid" type="submit">Email me a sign-in link</button>
-    <p class="small" style="margin:0">Just trying it out? <button type="button" class="linkbtn" id="tryDemo">Use the demo with DEMO-BOS</button></p>
+    <button class="solid" type="submit"><span class="liveOnly">Email me a sign-in link</span><span class="demoOnly">Continue</span></button>
+    <p class="small liveOnly" style="margin:0">Just trying it out? <button type="button" class="linkbtn" id="tryDemo">Use the demo with DEMO-BOS</button></p>
   </form>
   <form class="r liveOnly hide codeBox" id="codeForm" novalidate>
     <label for="sCode">Opened the email on another device? Type the code from the email here instead.</label>
@@ -101,7 +102,7 @@ body.live .demoOnly{display:none!important}body:not(.live) .liveOnly{display:non
   </form>
   <form class="r" id="gateForm">
     <h2 style="font-size:28px">Got an invite? Come on in!</h2>
-    <p class="small liveOnly" style="margin:0" id="joinWho"></p>
+    <p class="small" style="margin:0" id="joinWho"></p>
     <label for="jName" class="liveOnly">Your name</label>
     <input id="jName" class="liveOnly" autocomplete="name" placeholder="Your full name">
     <label for="code">Invite code</label>
@@ -364,7 +365,7 @@ button.link{border:0;padding:0;min-height:0;background:none;color:var(--popt);te
   <h2 style="font-size:36px">Settings</h2>
   <p class="small" style="margin:-10px 0 0">Make Pourr yours! Everything here is demo data saved only in this browser, and your password is never saved.</p>
   <div class="sgrid">
-    <div class="sbox liveOnly"><h3>Account</h3><p style="margin:0">Signed in as <b id="liveEmail"></b></p><p class="small" style="margin:0">Pourr signs you in with a link sent to your email, so there's no password to remember or leak.</p></div>
+    <div class="sbox liveOnly"><h3>Account</h3><p style="margin:0">Signed in as <b id="liveEmail"></b></p><p class="small" style="margin:0">Pourr signs you in with a link (or code) sent to your email, so there's no password to remember or leak.</p></div>
     <form class="sbox demoOnly" id="acctForm" novalidate>
       <h3>Account</h3>
       <label for="aUser">Username</label><input id="aUser" autocomplete="off" placeholder="tinh_builds">
@@ -1447,7 +1448,7 @@ function bindSettings(){
   $("pv").onclick=e=>{if(e.target.id==="pv")closePV()};
   addEventListener("keydown",e=>{if(e.key==="Escape")closePV()});
   document.addEventListener("click",e=>{const a=e.target.closest("[data-person]");if(a){openPV("p",a.dataset.person);return}const b=e.target.closest("[data-startup]");if(b)openPV("s",b.dataset.startup)});
-  $("signOut").onclick=()=>{if(LIVE){API.signOut().then(()=>{try{localStorage.removeItem(KEY)}catch(e){}location.reload()});return}S.joined=false;save();$("app").classList.add("hide");$("gate").classList.remove("hide");startScenes();$("code").value=""};
+  $("signOut").onclick=()=>{if(LIVE){API.signOut().then(()=>{try{localStorage.removeItem(KEY)}catch(e){}location.reload()});return}S.joined=false;save();$("code").value="";$("sEmail").value=S.acct.email||"";showGate("sign")};
   document.addEventListener("click",e=>{if(e.target.closest("[data-terms]"))openTerms();const i=e.target.closest("[data-info]");if(i)openInfo(i.dataset.info);const g=e.target.closest("[data-go]");if(g){setTab(g.dataset.go);scrollTo({top:0,behavior:"smooth"})}});
   $("iClose").onclick=()=>$("info").classList.add("hide");
   $("info").onclick=e=>{if(e.target.id==="info")$("info").classList.add("hide")};
@@ -1519,6 +1520,12 @@ function start(d){
   window.claude?.hot?.snapshot?.(()=>({S}));
   $("rf").onchange=$("ri").onchange=()=>$("accWrap").classList.toggle("hide",!$("ri").checked);
   $("signForm").onsubmit=e=>{e.preventDefault();const em=$("sEmail").value.trim();
+    if(!LIVE){ // demo: no email is sent and nothing to verify; just remember it for Settings
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){$("signMsg").textContent="Enter a valid email address.";$("sEmail").focus();return}
+      $("signMsg").textContent="";S.acct.email=em;save();$("aEmail").value=em;
+      $("gateForm").querySelector("h2").textContent="Your table's ready.";
+      $("joinWho").innerHTML=`Signed in as <b>${esc(em)}</b>. One more step: enter your invite code.`;
+      showGate("join");$("code").value?$("tos").focus():$("code").focus();return}
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){$("signMsg").textContent="Enter a valid email address.";$("resendRow").classList.add("hide");return}
     sendLink(em,false)};
   // Sends the sign-in link. Supabase allows one email per address per minute,
@@ -1572,10 +1579,11 @@ function start(d){
   $("mmOut").onclick=()=>{closeMore();$("signOut").click()};
   $("useDemo").onclick=()=>{const c=$("code");c.value="DEMO-BOS";c.dispatchEvent(new Event("input",{bubbles:true}));($("rf").checked?$("rf"):$("ri")).focus()};
   // From the real sign-in page: open the demo with DEMO-BOS already filled in.
-  $("tryDemo").onclick=()=>{try{sessionStorage.setItem("fillDemo","1")}catch(e){}
+  $("tryDemo").onclick=()=>{try{sessionStorage.setItem("fillDemo","1");const em=$("sEmail").value.trim()||(S.acct&&S.acct.email)||"";if(em)sessionStorage.setItem("demoEmail",em)}catch(e){}
     if(/(^|\.)pourr\.me$/.test(location.hostname))location.href="/demo";else{location.hash="demo";location.reload()}};
   $("tryDemo2").onclick=()=>$("tryDemo").click();
-  try{if(!LIVE&&sessionStorage.getItem("fillDemo")){sessionStorage.removeItem("fillDemo");$("useDemo").click()}}catch(e){}
+  try{if(!LIVE&&sessionStorage.getItem("fillDemo")){sessionStorage.removeItem("fillDemo");$("useDemo").click();
+    const em=sessionStorage.getItem("demoEmail");sessionStorage.removeItem("demoEmail");if(em)$("sEmail").value=em}}catch(e){}
   $("goDisc").onclick=()=>{setTab("discover");scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})};
   $("rpForm").onsubmit=sendReport;$("rpCancel").onclick=closeReport;
   $("repPop").onclick=e=>{if(e.target.id==="repPop")closeReport()};
@@ -1600,14 +1608,14 @@ function start(d){
   document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.t));
   $("ovKeep").onclick=()=>$("overlay").classList.add("hide");
   addEventListener("click",e=>{if(!$("ctx").contains(e.target))closeMenu()});addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu()});addEventListener("scroll",closeMenu,true);
-  $("reset").onclick=()=>{try{localStorage.removeItem("stinge-demo")}catch(e){}S=null;load({S:fresh()});applyDark();$("app").classList.add("hide");$("gate").classList.remove("hide");startScenes();$("code").value=""};
+  $("reset").onclick=()=>{try{localStorage.removeItem("stinge-demo")}catch(e){}S=null;load({S:fresh()});applyDark();$("code").value="";$("sEmail").value="";showGate("sign")};
   addEventListener("keydown",e=>{
     if(RP||S.tab!=="discover"||!$("overlay").classList.contains("hide")||!$("pv").classList.contains("hide")||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
     if(e.key==="ArrowLeft")$("pass")?.click();
     if(e.key==="ArrowRight")$("like")?.click();
   });
   if(LIVE){S.admin=false;applyAdmin();liveBoot().catch(()=>showGate("sign","Couldn't reach Pourr. Check your connection and try again."));API.onAuth(ses=>{if(ses&&!L.uid){READY=true;liveBoot()}});return}
-  if(S.joined)showApp();
+  if(S.joined)showApp();else{if(!$("sEmail").value&&S.acct.email)$("sEmail").value=S.acct.email;showGate("sign")}
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

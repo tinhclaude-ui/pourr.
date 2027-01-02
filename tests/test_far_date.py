@@ -19,7 +19,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.route("**/js/config.js", lambda r: r.fulfill(status=404, body=""))
     pg.goto(f"http://127.0.0.1:{srv.server_port}/index.html"); pg.wait_for_timeout(300)
-    pg.click("#useDemo"); pg.check("#tos"); pg.click("#gateForm button[type=submit]"); pg.wait_for_timeout(300); pg.click("[data-t=discover]")
+    pg.fill("#sEmail", "demo@example.com"); pg.click("#signForm button[type=submit]"); pg.click("#useDemo"); pg.check("#tos"); pg.click("#gateForm button[type=submit]"); pg.wait_for_timeout(300); pg.click("[data-t=discover]")
     for _ in range(12):
         pg.click("#like"); pg.wait_for_timeout(150)
         if pg.is_visible("#overlay"): break

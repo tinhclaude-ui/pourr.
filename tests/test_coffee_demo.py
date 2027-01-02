@@ -27,7 +27,7 @@ def run(b, role):
     pg.add_init_script("""(()=>{window.__notes=0;const A=window.AudioContext;window.AudioContext=class extends A{createOscillator(){const o=super.createOscillator();const st=o.start.bind(o);o.start=(...a)=>{window.__notes++;return st(...a)};return o}createBufferSource(){const b=super.createBufferSource();const st=b.start.bind(b);b.start=(...a)=>{window.__sips=(window.__sips||0)+1;return st(...a)};return b}}})()""")
     pg.route("**/js/config.js", lambda r: r.fulfill(status=404, body=""))
     pg.goto(BASE); pg.wait_for_timeout(300)
-    pg.fill("#code", "DEMO-BOS")
+    pg.fill("#sEmail", "demo@example.com"); pg.click("#signForm button[type=submit]"); pg.fill("#code", "DEMO-BOS")
     if role == "investor": pg.check("#ri"); pg.check("#acc")
     pg.check("#tos"); pg.click("#gateForm button[type=submit]"); pg.wait_for_timeout(300)
     check("lands on How it works", pg.get_attribute("[data-t=about]", "aria-selected") == "true" and pg.is_visible("#about"))
