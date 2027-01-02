@@ -75,6 +75,7 @@ with sync_playwright() as p:
     print("Signed out")
     pg, errs = page("?signedin=0", clock=True)
     check("email sign-in form shows", pg.is_visible("#signForm"))
+    check("'Just trying it out?' demo link shows", pg.is_visible("#tryDemo"))
     pg.fill("#sEmail", "nope"); pg.click("#signForm button[type=submit]"); check("bad email rejected", "valid email" in pg.inner_text("#signMsg"))
     pg.fill("#sEmail", "tinh@example.com"); pg.click("#signForm button[type=submit]"); pg.wait_for_timeout(100)
     check("link sent message", "Check your email" in pg.inner_text("#signMsg"))

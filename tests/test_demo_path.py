@@ -43,5 +43,11 @@ with sync_playwright() as p:
         if live:
             pg.goto("https://pourr.me/"); pg.wait_for_timeout(800)
             check(t + "plain pourr.me is the real app", "live" in pg.evaluate("document.body.className") and not pg.is_visible("#useDemo"))
+            pg.goto("https://pourr.me/?signedin=0"); pg.wait_for_timeout(800)
+            check(t + "real sign-in page offers the demo", pg.is_visible("#tryDemo") and "DEMO-BOS" in pg.inner_text("#tryDemo"))
+            pg.click("#tryDemo"); pg.wait_for_timeout(1000)
+            check(t + "link opens pourr.me/demo", pg.url == "https://pourr.me/demo", pg.url)
+            check(t + "DEMO-BOS already filled in", pg.input_value("#code") == "DEMO-BOS")
+            check(t + "no errors", not errs, errs)
     b.close()
 print(f"{ok} passed, {bad} failed")

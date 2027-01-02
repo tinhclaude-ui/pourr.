@@ -92,6 +92,7 @@ body.live .demoOnly{display:none!important}body:not(.live) .liveOnly{display:non
     <p id="signMsg" class="small" style="margin:0" aria-live="polite"></p>
     <p id="resendRow" class="small hide" style="margin:0">Didn't get an email? <button type="button" id="resendBtn" class="linkbtn">Resend</button> <span id="resendWait"></span></p>
     <button class="solid" type="submit">Email me a sign-in link</button>
+    <p class="small" style="margin:0">Just trying it out? <button type="button" class="linkbtn" id="tryDemo">Use the demo with DEMO-BOS</button></p>
   </form>
   <form class="r" id="gateForm">
     <h2 style="font-size:28px">Got an invite? Come on in!</h2>
@@ -1555,6 +1556,10 @@ function start(d){
   $("mmDark").onclick=()=>{$("darkT").checked=!S.dark;$("darkT").onchange();syncMenu();closeMore()};
   $("mmOut").onclick=()=>{closeMore();$("signOut").click()};
   $("useDemo").onclick=()=>{const c=$("code");c.value="DEMO-BOS";c.dispatchEvent(new Event("input",{bubbles:true}));($("rf").checked?$("rf"):$("ri")).focus()};
+  // From the real sign-in page: open the demo with DEMO-BOS already filled in.
+  $("tryDemo").onclick=()=>{try{sessionStorage.setItem("fillDemo","1")}catch(e){}
+    if(/(^|\.)pourr\.me$/.test(location.hostname))location.href="/demo";else{location.hash="demo";location.reload()}};
+  try{if(!LIVE&&sessionStorage.getItem("fillDemo")){sessionStorage.removeItem("fillDemo");$("useDemo").click()}}catch(e){}
   $("goDisc").onclick=()=>{setTab("discover");scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})};
   $("rpForm").onsubmit=sendReport;$("rpCancel").onclick=closeReport;
   $("repPop").onclick=e=>{if(e.target.id==="repPop")closeReport()};
