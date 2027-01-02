@@ -105,8 +105,9 @@ body.live .demoOnly{display:none!important}body:not(.live) .liveOnly{display:non
     <label for="jName" class="liveOnly">Your name</label>
     <input id="jName" class="liveOnly" autocomplete="name" placeholder="Your full name">
     <label for="code">Invite code</label>
-    <input id="code" autocomplete="off" placeholder="DEMO-BOS">
+    <input id="code" autocomplete="off" placeholder="DEMO-BOS" data-live-ph="STG-XXXXXXXX">
     <p class="small demoOnly" style="margin:0">Just trying it out? <button type="button" class="linkbtn" id="useDemo">Fill in DEMO-BOS</button></p>
+    <p class="small liveOnly" style="margin:0">Just trying it out? <button type="button" class="linkbtn" id="tryDemo2">Use the demo with DEMO-BOS</button> (no real account needed)</p>
     <div class="roles">
       <label><input type="radio" name="role" id="rf" value="founder" checked>I'm a founder</label>
       <label><input type="radio" name="role" id="ri" value="investor">I'm an investor</label>
@@ -932,6 +933,7 @@ function showGate(step,msg){
   $("signForm").classList.toggle("hide",step!=="sign");if(step!=="sign")$("codeForm").classList.add("hide");$("gateForm").classList.toggle("hide",step!=="join");
   if(msg)$(step==="sign"?"signMsg":"gateErr").textContent=msg;
 }
+if(LIVE){const c=document.getElementById("code");if(c&&c.dataset.livePh)c.placeholder=c.dataset.livePh}
 let READY=false; // true right after the email button signs someone in
 async function liveBoot(){
   document.body.classList.add("live");
@@ -1541,6 +1543,7 @@ function start(d){
   $("gateForm").onsubmit=e=>{e.preventDefault();
     const code=$("code").value.trim().toUpperCase();
     const role=$("ri").checked?"investor":"founder";
+    if(LIVE&&code==="DEMO-BOS"){$("tryDemo").click();return} // DEMO-BOS isn't a real invite; it opens the demo
     if(LIVE){const nm=$("jName").value.trim();
       if(!nm){$("gateErr").textContent="Add your name so people know who they're meeting.";return}
       if(!code){$("gateErr").textContent="Enter the invite code someone gave you.";return}
@@ -1571,6 +1574,7 @@ function start(d){
   // From the real sign-in page: open the demo with DEMO-BOS already filled in.
   $("tryDemo").onclick=()=>{try{sessionStorage.setItem("fillDemo","1")}catch(e){}
     if(/(^|\.)pourr\.me$/.test(location.hostname))location.href="/demo";else{location.hash="demo";location.reload()}};
+  $("tryDemo2").onclick=()=>$("tryDemo").click();
   try{if(!LIVE&&sessionStorage.getItem("fillDemo")){sessionStorage.removeItem("fillDemo");$("useDemo").click()}}catch(e){}
   $("goDisc").onclick=()=>{setTab("discover");scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})};
   $("rpForm").onsubmit=sendReport;$("rpCancel").onclick=closeReport;

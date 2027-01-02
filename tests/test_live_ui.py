@@ -126,10 +126,18 @@ with sync_playwright() as p:
     check("expired link explained, back to email form", pg.is_visible("#signForm") and "expired" in pg.inner_text("#signMsg"))
     check("no errors", not errs, errs)
 
+    print("Typing DEMO-BOS on the real invite step opens the demo")
+    pg, errs = page("?profile=0")
+    pg.fill("#jName", "Tinh"); pg.fill("#code", "demo-bos"); pg.click("#gateForm button[type=submit]"); pg.wait_for_timeout(1200)
+    check("DEMO-BOS opens the demo with the code filled in", "#demo" in pg.url and pg.is_visible("#useDemo") and pg.input_value("#code") == "DEMO-BOS", pg.url)
+    check("no errors", not errs, errs)
+
     print("Signed in, no profile yet (joining)")
     pg, errs = page("?profile=0")
     check("join form shows with name field", pg.is_visible("#gateForm") and pg.is_visible("#jName"))
     check("demo hint hidden", not pg.is_visible("#useDemo"))
+    check("real invite step offers the demo", pg.is_visible("#tryDemo2") and "DEMO-BOS" in pg.inner_text("#tryDemo2"))
+    check("placeholder shows a real invite format", pg.get_attribute("#code", "placeholder") == "STG-XXXXXXXX")
     pg.fill("#jName", "Tinh Nguyen"); pg.fill("#code", "WRONG-1"); pg.check("#tos"); pg.click("#gateForm button[type=submit]"); pg.wait_for_timeout(150)
     check("server error shown", "not valid" in pg.inner_text("#gateErr"), pg.inner_text("#gateErr"))
     pg.fill("#code", "STG-JOIN1234"); pg.click("#gateForm button[type=submit]"); pg.wait_for_timeout(500)
