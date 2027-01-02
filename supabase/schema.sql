@@ -101,7 +101,11 @@ create table public.invites (
   created_by  uuid references public.profiles(id) on delete cascade,
   used_by     uuid unique references public.profiles(id) on delete set null,
   used_at     timestamptz,
-  created_at  timestamptz not null default now()
+  created_at  timestamptz not null default now(),
+  reusable    boolean not null default false,   -- shared codes like POURR-LIVE work for many people
+  max_uses    int check (max_uses is null or max_uses > 0),
+  uses        int not null default 0,
+  active      boolean not null default true
 );
 
 -- ---------------------------------------------------------------------
@@ -259,18 +263,27 @@ begin
   if p_role = 'investor' and not accredited then raise exception 'Investors must confirm accredited status.'; end if;
 
   select * into inv from invites where code = upper(trim(invite_code)) for update;
-  if not found or inv.used_by is not null then raise exception 'That invite code is not valid.'; end if;
+  if not found or not inv.active then raise exception 'That invite code is not valid.'; end if;
+  if inv.reusable then
+    if inv.max_uses is not null and inv.uses >= inv.max_uses then raise exception 'That invite code is full. Ask someone on Pourr for their personal code.'; end if;
+  elsif inv.used_by is not null then
+    raise exception 'That invite code is not valid.';
+  end if;
 
   insert into profiles (id, role, name, invited_by, tos_accepted_at, accredited_confirmed_at)
   values (auth.uid(), p_role, trim(p_name), inv.created_by, now(), case when p_role = 'investor' then now() end);
 
   if p_role = 'investor' then insert into investor_details (user_id) values (auth.uid()); end if;
 
-  update invites set used_by = auth.uid(), used_at = now() where code = inv.code;
+  if inv.reusable then
+    update invites set uses = uses + 1 where code = inv.code;
+  else
+    update invites set used_by = auth.uid(), used_at = now(), uses = 1 where code = inv.code;
+  end if;
 
   for i in 1..3 loop
     insert into invites (code, created_by)
-    values ('STG-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8)), auth.uid());
+    values ('PRR-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8)), auth.uid());
   end loop;
 
   return query select * from invites where created_by = auth.uid() order by created_at;
@@ -477,7 +490,7 @@ begin
   delete from swipes where from_user = auth.uid();
 end $$;
 
--- Makes invite codes from "the Stinge team". Admins only.
+-- Makes invite codes from "the Pourr team". Admins only.
 create or replace function public.admin_make_invites(how_many int default 5) returns setof public.invites
 language plpgsql security definer set search_path = public as $$
 declare i int;
@@ -485,7 +498,7 @@ begin
   if not public.is_admin() then raise exception 'Admins only.'; end if;
   for i in 1..least(greatest(how_many,1),50) loop
     return query insert into invites (code, created_by)
-      values ('STG-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8)), null) returning *;
+      values ('PRR-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8)), null) returning *;
   end loop;
 end $$;
 

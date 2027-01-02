@@ -45,14 +45,14 @@ for f in ["local_auth_stub.sql", "../schema.sql"]:
         print("Loading", f, "failed:\n", r.stderr); sys.exit(1)
 print("Schema loaded.")
 
-U = {k: str(uuid.uuid4()) for k in ["admin", "ana", "ken", "dana", "priya", "stranger", "eve"]}
+U = {k: str(uuid.uuid4()) for k in ["admin", "ana", "ken", "dana", "priya", "stranger", "eve", "sam", "lee", "max"]}
 psql("insert into auth.users (id, email) values " + ",".join(f"('{v}','{k}@example.com')" for k, v in U.items()))
 # The first admin is created by hand, the way BACKEND.md describes.
 psql(f"insert into public.profiles (id, role, name, is_admin, tos_accepted_at) values ('{U['admin']}','founder','Tinh',true,now())")
 
 print("\nInvites and joining")
-codes = ok("admin makes Stinge-team invites", "select code from public.admin_make_invites(4)", U["admin"],
-           lambda o: len(o.splitlines()) == 4).splitlines()
+codes = ok("admin makes Pourr-team invites (PRR- codes)", "select code from public.admin_make_invites(4)", U["admin"],
+           lambda o: len(o.splitlines()) == 4 and all(c.startswith("PRR-") for c in o.splitlines())).splitlines()
 fails("non-admin can't make team invites", "select public.admin_make_invites(1)", U["stranger"], "admins only")
 fails("bad code is rejected", "select public.join_stinge('NOPE-123',  'founder','X',true)", U["stranger"], "not valid")
 fails("must accept terms", f"select public.join_stinge('{codes[0]}','founder','Ana',false)", U["ana"], "terms")
@@ -126,6 +126,16 @@ cid = ok("Ana asks for coffee", f"insert into public.coffee_requests (match_id,r
 fails("only one open request per match", f"insert into public.coffee_requests (match_id,requested_by,place,proposed_at) values ('{mid}','{U['dana']}','video',now()+interval '3 days')", U["dana"], "duplicate")
 fails("Ana can't accept her own request", f"select public.respond_coffee('{cid}','accepted')", U["ana"], "other person")
 ok("Dana accepts", f"select status from public.respond_coffee('{cid}','accepted')", U["dana"], lambda o: o == "accepted")
+
+print("\nShared code POURR-LIVE")
+psql("insert into public.invites (code, created_by, reusable, max_uses) values ('POURR-LIVE', null, true, 2)")
+ok("Sam joins with POURR-LIVE", "select public.join_stinge('pourr-live','founder','Sam',true)", U["sam"])
+ok("Lee joins with the same code", "select public.join_stinge('POURR-LIVE','investor','Lee',true,true)", U["lee"])
+ok("new members' own codes start with PRR-", "select count(*) from public.invites where created_by is not null and code like 'PRR-%' and created_by in (select id from public.profiles where name in ('Sam','Lee'))", U["admin"], lambda o: o == "6")
+fails("shared code stops when full", "select public.join_stinge('POURR-LIVE','founder','Max',true)", U["max"], "full")
+psql("update public.invites set max_uses = null, active = false where code = 'POURR-LIVE'")
+fails("shared code can be switched off", "select public.join_stinge('POURR-LIVE','founder','Max',true)", U["max"], "not valid")
+ok("shared code counts its sign-ups", "select uses from public.invites where code = 'POURR-LIVE'", U["admin"], lambda o: o == "2")
 
 print("\nUnmatching")
 fails("Priya can't unmatch a match she's not on", f"select public.unmatch('{mid}')", U["priya"], "not found")

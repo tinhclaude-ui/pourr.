@@ -15,7 +15,7 @@
     ],
     startup: { id: ST, owner_id: ME, name: "Stinge", line: "Coffee chats for founders and investors", stage: "Pre-seed", raise_amount: 100000, sectors: ["AI"], city: "Boston", traction: "", website: "https://stinge.example" },
     swipes: [], matches: [], messages: [], coffee: [], reports: [], left: 10, n: 1,
-    invites: [{ code: "STG-AAAA1111", used_by: null }, { code: "STG-BBBB2222", used_by: INV2 }],
+    invites: [{ code: "PRR-AAAA1111", used_by: null }, { code: "PRR-BBBB2222", used_by: INV2 }],
   };
   const ok = (data) => Promise.resolve({ data, error: null });
   const err = (m) => Promise.resolve({ data: null, error: m });
@@ -30,7 +30,7 @@
     signOut: () => { state.signedIn = false; sessionStorage.setItem("mockOut", "1"); return ok({}); },
     session: async () => (state.signedIn ? { user: { id: ME, email: "tinh@example.com" } } : null),
     onAuth: () => ({}),
-    join: (code, role, name) => { if (code !== "STG-JOIN1234") return err("That invite code is not valid."); state.hasProfile = true; state.me.name = name; state.me.role = role; return ok(state.invites); },
+    join: (code, role, name) => { if (code !== "PRR-JOIN1234" && code !== "POURR-LIVE") return err("That invite code is not valid."); state.hasProfile = true; state.me.name = name; state.me.role = role; return ok(state.invites); },
     myProfile: () => ok(state.hasProfile ? state.me : null),
     saveProfile: (f) => { Object.assign(state.me, f); return ok(state.me); },
     saveInvestorDetails: (f) => ok(f),

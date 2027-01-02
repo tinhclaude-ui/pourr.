@@ -106,9 +106,9 @@ body.live .demoOnly{display:none!important}body:not(.live) .liveOnly{display:non
     <label for="jName" class="liveOnly">Your name</label>
     <input id="jName" class="liveOnly" autocomplete="name" placeholder="Your full name">
     <label for="code">Invite code</label>
-    <input id="code" autocomplete="off" placeholder="DEMO-BOS" data-live-ph="STG-XXXXXXXX">
+    <input id="code" autocomplete="off" placeholder="DEMO-BOS" data-live-ph="POURR-LIVE">
     <p class="small demoOnly" style="margin:0">Just trying it out? <button type="button" class="linkbtn" id="useDemo">Fill in DEMO-BOS</button></p>
-    <p class="small liveOnly" style="margin:0">Just trying it out? <button type="button" class="linkbtn" id="tryDemo2">Use the demo with DEMO-BOS</button> (no real account needed)</p>
+    <p class="small liveOnly" style="margin:0">No invite yet? <button type="button" class="linkbtn" id="useLive">Fill in POURR-LIVE</button></p>
     <div class="roles">
       <label><input type="radio" name="role" id="rf" value="founder" checked>I'm a founder</label>
       <label><input type="radio" name="role" id="ri" value="investor">I'm an investor</label>
@@ -1581,7 +1581,8 @@ function start(d){
   // From the real sign-in page: open the demo with DEMO-BOS already filled in.
   $("tryDemo").onclick=()=>{try{sessionStorage.setItem("fillDemo","1");const em=$("sEmail").value.trim()||(S.acct&&S.acct.email)||"";if(em)sessionStorage.setItem("demoEmail",em)}catch(e){}
     if(/(^|\.)pourr\.me$/.test(location.hostname))location.href="/demo";else{location.hash="demo";location.reload()}};
-  $("tryDemo2").onclick=()=>$("tryDemo").click();
+  // The shared pilot code for real accounts (works for many people, up to its limit).
+  $("useLive").onclick=()=>{const c=$("code");c.value="POURR-LIVE";c.dispatchEvent(new Event("input",{bubbles:true}));(($("jName").value.trim()?null:$("jName"))||($("rf").checked?$("rf"):$("ri"))).focus()};
   try{if(!LIVE&&sessionStorage.getItem("fillDemo")){sessionStorage.removeItem("fillDemo");$("useDemo").click();
     const em=sessionStorage.getItem("demoEmail");sessionStorage.removeItem("demoEmail");if(em)$("sEmail").value=em}}catch(e){}
   $("goDisc").onclick=()=>{setTab("discover");scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})};

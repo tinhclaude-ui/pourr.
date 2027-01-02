@@ -18,7 +18,7 @@ Every table has Row Level Security turned on, so the browser can only read or ch
 
 ## Tested
 
-`supabase/tests/run_tests.py` loads the schema into a throwaway local Postgres, then acts as different members and checks 73 rules. It covers invites, the like limit, matching, chat privacy, the coffee unlock, unmatching, blocking, reports and admin-only tools. All 73 passed on Postgres 16.
+`supabase/tests/run_tests.py` loads the schema into a throwaway local Postgres, then acts as different members and checks 79 rules. It covers invites (including the shared POURR-LIVE code), the like limit, matching, chat privacy, the coffee unlock, unmatching, blocking, reports and admin-only tools. All 79 passed on Postgres 16.
 
 ```bash
 python3 supabase/tests/run_tests.py -h <host> -p <port> -U postgres
@@ -49,7 +49,7 @@ The tests use a small stand-in for Supabase Auth (`supabase/tests/local_auth_stu
    select id, 'founder', 'Tinh Nguyen', true, now() from auth.users where email = 'YOUR-EMAIL';
 
    -- First invite codes, from "the Pourr team":
-   insert into public.invites (code) values ('STG-BOS-0001'), ('STG-BOS-0002'), ('STG-BOS-0003');
+   insert into public.invites (code) values ('PRR-BOS-0001'), ('PRR-BOS-0002'), ('PRR-BOS-0003');
    ```
    After this, admins can make more codes from the site (`StingeAPI.adminMakeInvites`).
 
